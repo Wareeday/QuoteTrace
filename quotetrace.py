@@ -39,7 +39,7 @@ def check(record: dict, *, ignore_case: bool = False) -> dict:
         if not isinstance(record.get(key), str) or not record[key].strip():
             raise ValueError(f"expected nonempty {key}")
     pattern = quote_pattern(normalize(record["quote"], ignore_case=ignore_case))
-    cited = record["cite"]
+    cited = record["cite"].strip()
     matches = [
         key
         for key, text in passages.items()

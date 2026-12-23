@@ -31,6 +31,16 @@ class TestQuotes(unittest.TestCase):
         )
         self.assertEqual(result, {"status": "wrong_source", "matches": ["b", "c"]})
 
+    def test_cite_with_surrounding_spaces(self):
+        result = check(
+            {
+                "quote": "hello world",
+                "cite": " s1 ",
+                "sources": {"s1": "say hello world now"},
+            }
+        )
+        self.assertEqual(result, {"status": "matched", "matches": ["s1"]})
+
     def test_empty_quote(self):
         with self.assertRaises(ValueError):
             check({"quote": " ", "cite": "a", "sources": {"a": "xyz"}})
