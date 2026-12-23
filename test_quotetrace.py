@@ -1,6 +1,8 @@
 import contextlib
 import io
 import json
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -8,6 +10,40 @@ from quotetrace import check, normalize, process, unique_object
 
 
 class TestQuotes(unittest.TestCase):
+    def test_invalid_json_does_not_hide_the_next_record(self):
+        row = {"quote": "blue", "cite": "sky", "sources": {"sky": "Clear blue sky"}}
+        result = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("quotetrace.py")), "-"],
+            input="{\n" + json.dumps(row) + "\n",
+            text=True,
+            capture_output=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertTrue(result.stderr.startswith("line 1:"), result.stderr)
+        self.assertEqual(
+            json.loads(result.stdout),
+            {"line": 2, "status": "matched", "matches": ["sky"]},
+        )
+
+    def test_summary_only_changes_stderr(self):
+        sources = {"a": "blue", "b": "green"}
+        rows = [("blue", "a"), ("green", "a"), ("red", "a"), ("blue", "c")]
+        data = "".join(
+            json.dumps(dict(quote=q, cite=c, sources=sources)) + "\n" for q, c in rows
+        )
+        cmd = [sys.executable, str(Path(__file__).with_name("quotetrace.py")), "-"]
+        plain = subprocess.run(cmd, input=data, text=True, capture_output=True)
+        summary = subprocess.run(
+            [*cmd, "--summary"], input=data, text=True, capture_output=True
+        )
+        self.assertEqual(plain.returncode, 1)
+        self.assertEqual(summary.returncode, plain.returncode)
+        self.assertEqual(summary.stdout, plain.stdout)
+        self.assertEqual(plain.stderr, "")
+        self.assertEqual(
+            summary.stderr.strip(), "matched=1 wrong_source=1 missing=1 unknown_source=1"
+        )
+
     def test_examples(self):
         files = sorted(Path(__file__).with_name("cases").glob("*.jsonl"))
         self.assertTrue(files)

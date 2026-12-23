@@ -34,6 +34,31 @@ The demo deliberately exits with code 1. To check your own results, save one JSO
 
 Export the direct quote, cited passage ID and all retrieved passages from your app. Keep source IDs unique within each row. Use synthetic text in public issues.
 
+Add `--summary` to print status counts to stderr while keeping JSON Lines on
+stdout. Invalid rows have no status and are excluded from the counts.
+
+### JSON Lines input
+
+Each nonblank line must be a JSON object. All three fields are required.
+The examples below change one part of the record above. The CLI prefixes
+each error with the physical line number, such as `line 1:`.
+
+| Field | Type and rule | Invalid example | Error on stderr |
+| --- | --- | --- | --- |
+| Entire record | Object | `[]` | `expected an object` |
+| `quote` | String with some non-whitespace text | `"quote":"  "` | `expected nonempty quote` |
+| `cite` | Nonblank source ID string | `"cite":42` | `expected nonempty cite` |
+| `sources` | Object | `"sources":[]` | `sources must map source IDs to text` |
+| Source ID | Nonblank string | `"sources":{" ":"text"}` | `sources must map source IDs to text` |
+| Passage | String, possibly empty | `"sources":{"a":null}` | `sources must map source IDs to text` |
+| Keys in any object | Unique within that object | `"sources":{"a":"x","a":"y"}` | `duplicate key 'a'` |
+
+An empty `sources` object is valid. A nonblank `cite` absent from `sources`
+produces `unknown_source`. Invalid records produce no stdout row, and the
+checker continues with the next line.
+
+### Results
+
 | Status | Meaning |
 | --- | --- |
 | matched | The cited passage contains the quote |

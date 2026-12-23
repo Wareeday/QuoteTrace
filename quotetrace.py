@@ -65,7 +65,8 @@ def unique_object(pairs):
     return result
 
 
-def process(stream: TextIO, *, ignore_case: bool = False) -> int:
+def process(stream: TextIO, *, ignore_case: bool = False, summary: bool = False) -> int:
+    counts = dict.fromkeys(("matched", "wrong_source", "missing", "unknown_source"), 0)
     code = 0
     has_records = False
     for line, raw in enumerate(stream, 1):
@@ -80,8 +81,11 @@ def process(stream: TextIO, *, ignore_case: bool = False) -> int:
             code = 2
             continue
         print(json.dumps({"line": line, **result}))
+        counts[result["status"]] += 1
         if result["status"] != "matched":
             code = max(code, 1)
+    if summary:
+        print(" ".join(f"{key}={value}" for key, value in counts.items()), file=sys.stderr)
     if not has_records:
         print("expected at least one record", file=sys.stderr)
         return 2
@@ -99,12 +103,15 @@ def main() -> int:
             "(default: exact, case-sensitive)"
         ),
     )
+    parser.add_argument(
+        "--summary", action="store_true", help="print status counts to stderr"
+    )
     args = parser.parse_args()
     try:
         if args.input == "-":
-            return process(sys.stdin, ignore_case=args.ignore_case)
+            return process(sys.stdin, ignore_case=args.ignore_case, summary=args.summary)
         with Path(args.input).open(encoding="utf-8-sig") as stream:
-            return process(stream, ignore_case=args.ignore_case)
+            return process(stream, ignore_case=args.ignore_case, summary=args.summary)
     except (OSError, UnicodeError) as error:
         print(error, file=sys.stderr)
         return 2
