@@ -109,6 +109,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.input == "-":
+            sys.stdin.reconfigure(encoding="utf-8-sig")
             return process(sys.stdin, ignore_case=args.ignore_case, summary=args.summary)
         with Path(args.input).open(encoding="utf-8-sig") as stream:
             return process(stream, ignore_case=args.ignore_case, summary=args.summary)

@@ -25,6 +25,21 @@ class TestQuotes(unittest.TestCase):
             {"line": 2, "status": "matched", "matches": ["sky"]},
         )
 
+    def test_stdin_accepts_a_leading_utf8_bom(self):
+        row = {"quote": "café", "cite": "a", "sources": {"a": "Un café ici."}}
+        line = json.dumps(row, ensure_ascii=False) + "\n"
+        result = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("quotetrace.py")), "-"],
+            input=(line * 2).encode("utf-8-sig"),
+            capture_output=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, b"")
+        self.assertEqual(
+            [json.loads(item) for item in result.stdout.splitlines()],
+            [{"line": i, "status": "matched", "matches": ["a"]} for i in (1, 2)],
+        )
+
     def test_summary_only_changes_stderr(self):
         sources = {"a": "blue", "b": "green"}
         rows = [("blue", "a"), ("green", "a"), ("red", "a"), ("blue", "c")]
